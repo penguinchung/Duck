@@ -235,6 +235,13 @@ textarea.field{min-height:88px;resize:vertical}
 .opt-pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
 .opt-pick .qty-note{margin-right:2px}
 
+/* ---------- 編輯預約 ---------- */
+.ag-quick{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ag-diff{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:14px}
+.ag-diff b{font-weight:500}
+.ag-diff .more{color:var(--full)}
+.ag-diff .less{color:#4E7150}
+
 /* ---------- 金額試算 ---------- */
 .bk-price{margin-top:8px;font-size:14px}
 .bk-price summary{cursor:pointer;list-style-position:inside}
@@ -562,12 +569,21 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
             <label><span class="small-label">入住</span><input type="date" class="field" id="agIn"></label>
             <label><span class="small-label">退房</span><input type="date" class="field" id="agOut"></label>
           </div>
+          <div class="ag-quick" id="agQuick">
+            <button type="button" class="edit-btn" data-shift="-1">退房提早 1 天</button>
+            <button type="button" class="edit-btn" data-shift="1">退房延後 1 天</button>
+          </div>
+          <p class="hint" id="agNights" style="margin-top:6px"></p>
           <label class="check" style="margin-top:10px"><input type="checkbox" id="agLong"> 長住，還沒決定退房日</label>
         </div>
         <div class="group">
           <span class="label">寵物</span>
           <div id="agPets"></div>
           <button type="button" class="add-pet" id="agAddPet">＋ 再加一種寵物</button>
+        </div>
+        <div class="group" id="agQuoteGroup">
+          <span class="label">金額</span>
+          <div class="quote" id="agQuote"></div>
         </div>
         <div class="group">
           <label class="label" for="agOwner">主人名字<span class="optional">選填</span></label>
@@ -1383,7 +1399,7 @@ function petEditor(box, addBtn, onChange){
   return ed;
 }
 const bookEd = petEditor($('#petRows'), $('#addPet'), () => updateAvail());
-const agEd = petEditor($('#agPets'), $('#agAddPet'), () => {});
+const agEd = petEditor($('#agPets'), $('#agAddPet'), () => renderAgQuote());
 function renderPetRows(){ bookEd.render(); }
 
 function rangeCheck(){
@@ -1611,7 +1627,29 @@ function openEndStay(b){
 
 /* ---------- 後台：新增住客（直接確認，主人資料選填） ---------- */
 let editing = null;   // 正在編輯的那筆預約；null = 新增
-function setLongUI(on){ $('#agLong').checked = on; $('#agOut').disabled = on; $('#agOut').closest('label').style.opacity = on ? .4 : 1; }
+function setLongUI(on){ $('#agLong').checked = on; $('#agOut').disabled = on; $('#agOut').closest('label').style.opacity = on ? .4 : 1; $('#agQuick').hidden = on; renderAgQuote(); }
+/* 編輯時即時顯示晚數與金額，並和原本的預約比較 */
+function renderAgQuote(){
+  const long = $('#agLong').checked, a = $('#agIn').value, o = $('#agOut').value;
+  const n = (!long && a && o && o > a) ? nightsOf(a, o).length : 0;
+  $('#agNights').textContent = long ? '' : n ? `共 ${n} 晚` + (editing && !isLong(editing) && editing.checkOut !== o ? `（原本 ${md(editing.checkOut)} 退房，${nightsOf(editing.checkIn, editing.checkOut).length} 晚）` : '') : '';
+  const q = long ? null : quote(agEd.pets, a, o);
+  $('#agQuoteGroup').hidden = long;
+  let html = q ? (quoteHtml(q) || '<p class="qt-note">選好寵物後會自動算出金額。</p>') : '<p class="qt-note">選好日期後會自動算出金額。</p>';
+  if (editing && q && !isLong(editing)){
+    const before = quote(editing.pets, editing.checkIn, editing.checkOut)?.total || 0, diff = q.total - before;
+    html += `<div class="ag-diff">原本 ${money(before)} → 修改後 <b>${money(q.total)}</b>　${diff > 0 ? `<b class="more">需補 ${money(diff)}</b>` : diff < 0 ? `<b class="less">需退 ${money(-diff)}</b>` : '金額不變'}</div>`;
+  }
+  $('#agQuote').innerHTML = html;
+}
+$('#agQuick').addEventListener('click', e => {
+  const b = e.target.closest('[data-shift]'); if (!b) return;
+  const a = $('#agIn').value, cur = $('#agOut').value || addDays(a || today(), 1);
+  const next = addDays(cur, Number(b.dataset.shift));
+  if (a && next <= a){ toast('退房日要在入住日之後'); return; }
+  $('#agOut').value = next; renderAgQuote();
+});
+$('#agOut').addEventListener('change', renderAgQuote);
 function openAddGuest(show, b = null){
   editing = show ? b : null;
   $('#addGuestForm').hidden = !show;
@@ -1631,12 +1669,12 @@ function openAddGuest(show, b = null){
     setLongUI(false);
     agEd.pets = [{type:'duck', name:'', qty:1, photo:''}];
   }
-  agEd.render();
+  agEd.render(); renderAgQuote();
   $('#addGuestForm').scrollIntoView({behavior:'smooth', block:'start'});
 }
 $('#addGuestBtn').addEventListener('click', () => openAddGuest(true));
 $('#agCancel').addEventListener('click', () => openAddGuest(false));
-$('#agIn').addEventListener('change', () => { const a = $('#agIn').value; if (a && $('#agOut').value <= a) $('#agOut').value = addDays(a, 1); });
+$('#agIn').addEventListener('change', () => { const a = $('#agIn').value; if (a && $('#agOut').value <= a) $('#agOut').value = addDays(a, 1); renderAgQuote(); });
 $('#agLong').addEventListener('change', e => setLongUI(e.target.checked));
 $('#addGuestForm').addEventListener('submit', async e => {
   e.preventDefault();
