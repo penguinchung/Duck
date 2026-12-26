@@ -77,6 +77,14 @@ button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 .sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .brand-name{font-family:var(--serif);font-weight:500;font-size:17px;line-height:1.3;color:var(--cocoa);letter-spacing:.1em}
 .brand-name small{display:block;font-family:var(--sans);font-weight:400;font-size:11.5px;color:var(--soft);letter-spacing:.3em}
+.brand-name b{font-weight:500}
+.brand-name .bn-sep{color:var(--milk);margin:0 2px}
+.brand-name .bn-sub{color:var(--soft);font-size:.86em;letter-spacing:.06em}
+@media (max-width:480px){
+  .brand-name{line-height:1.35}
+  .brand-name .bn-sep{display:none}
+  .brand-name .bn-sub{display:block;font-size:12px;letter-spacing:.12em}
+}
 .book-btn{border:1px solid var(--brown);background:var(--brown);color:#fff;border-radius:999px;padding:7px 20px;font-size:14.5px;letter-spacing:.2em;cursor:pointer;flex:0 0 auto;transition:background .2s}
 .book-btn:hover{background:var(--brown-deep)}
 .demo-note{margin:14px 0 0;font-size:13px;color:var(--soft);background:var(--tint);border-radius:10px;padding:6px 12px}
@@ -395,7 +403,7 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
   <div class="topbar-in">
     <button class="brand" id="homeBtn" aria-label="回首頁">
       <img class="logo" src="images/sign-bar.png" alt="柯鵝鴨の館" width="114" height="56">
-      <span class="brand-name sr-only">柯鵝鴨の館</span>
+      <span class="brand-name"><b>柯鵝鴨の館</b><span class="bn-sep">｜</span><span class="bn-sub">寵物住宿線上預約</span></span>
     </button>
     <button class="book-btn" id="topBook">預約</button>
   </div>
@@ -406,7 +414,6 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
 
   <!-- ===== 首頁 ===== -->
   <main id="view-home">
-    <div class="hero-sign"><img src="images/sign.webp" alt="柯鵝鴨の館　寵物住宿：柯爾鴨、番鴨、鵝，貓、狗、鳥、鼠、兔、龜等" width="960" height="472"></div>
     <button type="button" class="my-banner" id="myBanner" hidden></button>
     <section class="panel" aria-live="polite">
       <div class="day-head">
